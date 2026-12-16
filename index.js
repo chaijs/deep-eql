@@ -252,6 +252,7 @@ function extensiveDeepEqualByType(leftHandOperand, rightHandOperand, leftHandTyp
         new Uint8Array(rightHandOperand.buffer, rightHandOperand.byteOffset, rightHandOperand.byteLength),
         options);
     case 'ArrayBuffer':
+    case 'SharedArrayBuffer':
       return iterableEqual(new Uint8Array(leftHandOperand), new Uint8Array(rightHandOperand), options);
     case 'Set':
       return entriesEqual(leftHandOperand, rightHandOperand, options);

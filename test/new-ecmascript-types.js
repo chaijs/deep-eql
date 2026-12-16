@@ -767,6 +767,29 @@ describe('ES2015 Specific', function () {
 
   });
 
+  describeIf(typeof SharedArrayBuffer === 'function')('SharedArrayBuffer', function () {
+    it('returns true for shared buffers with matching bytes', function () {
+      const bufferA = new SharedArrayBuffer(2);
+      const bufferB = new SharedArrayBuffer(2);
+      new Uint8Array(bufferA).set([1, 2]);
+      new Uint8Array(bufferB).set([1, 2]);
+      assert(eql(bufferA, bufferB), 'eql(bufferA, bufferB)');
+    });
+
+    it('returns false for shared buffers with different bytes', function () {
+      const bufferA = new SharedArrayBuffer(2);
+      const bufferB = new SharedArrayBuffer(2);
+      new Uint8Array(bufferA).set([1, 2]);
+      new Uint8Array(bufferB).set([1, 3]);
+      assert(eql(bufferA, bufferB) === false, 'eql(bufferA, bufferB) === false');
+    });
+
+    it('returns false for shared buffers with different lengths', function () {
+      assert(eql(new SharedArrayBuffer(1), new SharedArrayBuffer(2)) === false,
+        'eql(new SharedArrayBuffer(1), new SharedArrayBuffer(2)) === false');
+    });
+  });
+
   describeIf(supportArrows)('arrow function', function () {
 
     it('returns true for same arrow functions', function () {
