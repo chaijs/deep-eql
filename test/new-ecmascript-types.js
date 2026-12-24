@@ -241,6 +241,35 @@ describe('ES2015 Specific', function () {
       assert(eql(maplikeSet, new Map()) === false, 'eql(Set pretending to be a Map, Map { })');
     });
 
+
+    it('returns true for Maps whose shared object keys have swapped values', function () {
+      const keyA = {};
+      const keyB = {};
+      const mapA = new Map([ [ keyA, 1 ], [ keyB, 2 ] ]);
+      const mapB = new Map([ [ keyA, 2 ], [ keyB, 1 ] ]);
+      assert(eql(mapA, mapB), 'eql(Map { {} => 1, {} => 2 }, Map { {} => 2, {} => 1 })');
+    });
+
+    it('compares each value once when Maps have the same primitive keys', function () {
+      const size = 50;
+      let reads = 0;
+      function createValue(id) {
+        return {
+          get id() {
+            reads += 1;
+            return id;
+          },
+        };
+      }
+      const mapA = new Map();
+      const mapB = new Map();
+      for (let i = 0; i < size; i += 1) {
+        mapA.set(i, createValue(i));
+        mapB.set(size - 1 - i, createValue(size - 1 - i));
+      }
+      assert(eql(mapA, mapB), 'eql(mapA, mapB)');
+      assert(reads === size * 2, 'each value is read once');
+    });
   });
 
   describeIf(symbolAndMapExist && typeof Map.prototype[Symbol.iterator] === 'function')('map iterator', function () {
@@ -353,6 +382,21 @@ describe('ES2015 Specific', function () {
       setB.add({ a: 5 });
       setB.add({});
       assert(eql(setA, setB), 'eql(Set { {}, { a: 5 } }, Set { { a: 5 }, {} })');
+    });
+
+    it('returns true for Sets sharing only some of their objects', function () {
+      const shared = { a: 1 };
+      const setA = new Set([ shared, { a: 2 }, 'b' ]);
+      const setB = new Set([ 'b', { a: 2 }, shared ]);
+      assert(eql(setA, setB), 'eql(Set { shared, { a: 2 }, "b" }, Set { "b", { a: 2 }, shared })');
+    });
+
+    it('returns false for Sets with a different number of equal objects', function () {
+      const shared = { a: 1 };
+      const setA = new Set([ shared, { a: 1 }, { a: 2 } ]);
+      const setB = new Set([ { a: 2 }, { a: 2 }, shared ]);
+      assert(eql(setA, setB) === false,
+        'eql(Set { shared, { a: 1 }, { a: 2 } }, Set { { a: 2 }, { a: 2 }, shared }) === false');
     });
 
     it('compares Sets of null-prototype objects without throwing', function () {

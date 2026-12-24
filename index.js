@@ -323,7 +323,42 @@ function entriesEqual(leftHandOperand, rightHandOperand, options) {
   rightHandOperand.forEach(function gatherEntries(key, value) {
     rightHandItems.push([ key, value ]);
   });
-  return iterableEqual(leftHandItems, rightHandItems, options, true);
+  if (options && options.comparator) {
+    // A comparator can make any two keys equal or unequal, so every pairing has to be tried.
+    return iterableEqual(leftHandItems, rightHandItems, options, true);
+  }
+  return keyedEntriesEqual(leftHandItems, rightHandItems, options);
+}
+
+/*!
+ * Compare two lists of `[ value, key ]` entries, where each list has unique keys. Entries that share a key are looked up
+ * directly, so that only object keys without an identical counterpart have to be compared against each other.
+ *
+ * @param {Array} leftHandItems
+ * @param {Array} rightHandItems
+ * @param {Object} [options] (Optional)
+ * @return {Boolean} result
+ */
+
+function keyedEntriesEqual(leftHandItems, rightHandItems, options) {
+  const unclaimed = new Map();
+  for (const item of rightHandItems) {
+    unclaimed.set(item[1], item);
+  }
+  const unmatched = [];
+  for (const item of leftHandItems) {
+    const key = item[1];
+    const candidate = unclaimed.get(key);
+    if (candidate && deepEqual(item[0], candidate[0], options)) {
+      unclaimed.delete(key);
+    } else if (isPrimitive(key)) {
+      // A primitive is only ever equal to itself, so no other entry can match.
+      return false;
+    } else {
+      unmatched.push(item);
+    }
+  }
+  return iterableEqual(unmatched, Array.from(unclaimed.values()), options, true);
 }
 
 /*!
@@ -348,11 +383,12 @@ function iterableEqual(leftHandOperand, rightHandOperand, options, unordered) {
     // position by position. Pair each left entry with an as-yet unclaimed
     // right one, removing it from the pool by swapping in the last remaining
     // entry. Deep equality is an equivalence relation, so claiming the first
-    // match is safe.
+    // match is safe. Both sides are walked from the end, so entries that are
+    // already in the same order match on the first attempt.
     const remaining = rightHandOperand.slice();
     outer:
-    for (let leftIndex = 0; leftIndex < length; leftIndex++) {
-      for (let rightIndex = 0; rightIndex < remaining.length; rightIndex++) {
+    for (let leftIndex = length - 1; leftIndex >= 0; leftIndex--) {
+      for (let rightIndex = remaining.length - 1; rightIndex >= 0; rightIndex--) {
         if (deepEqual(leftHandOperand[leftIndex], remaining[rightIndex], options)) {
           remaining[rightIndex] = remaining[remaining.length - 1];
           remaining.length--;
