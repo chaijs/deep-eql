@@ -512,8 +512,11 @@ function objectEqual(leftHandOperand, rightHandOperand, options) {
   rightHandKeys = rightHandKeys.concat(rightHandSymbols);
 
   if (leftHandKeys.length && leftHandKeys.length === rightHandKeys.length) {
-    if (iterableEqual(mapSymbols(leftHandKeys).sort(), mapSymbols(rightHandKeys).sort()) === false) {
-      return false;
+    const rightHandKeySet = new Set(rightHandKeys);
+    for (const key of leftHandKeys) {
+      if (!rightHandKeySet.has(key)) {
+        return false;
+      }
     }
     return keysEqual(leftHandOperand, rightHandOperand, leftHandKeys, options);
   }
@@ -547,14 +550,4 @@ function objectEqual(leftHandOperand, rightHandOperand, options) {
  */
 function isPrimitive(value) {
   return value === null || typeof value !== 'object';
-}
-
-function mapSymbols(arr) {
-  return arr.map(function mapSymbol(entry) {
-    if (typeof entry === 'symbol') {
-      return entry.toString();
-    }
-
-    return entry;
-  });
 }
