@@ -255,9 +255,9 @@ function extensiveDeepEqualByType(leftHandOperand, rightHandOperand, leftHandTyp
     case 'SharedArrayBuffer':
       return iterableEqual(new Uint8Array(leftHandOperand), new Uint8Array(rightHandOperand), options);
     case 'Set':
-      return entriesEqual(leftHandOperand, rightHandOperand, options);
+      return entriesEqual(leftHandOperand, rightHandOperand, options, false);
     case 'Map':
-      return entriesEqual(leftHandOperand, rightHandOperand, options);
+      return entriesEqual(leftHandOperand, rightHandOperand, options, true);
     case 'Temporal.PlainDate':
     case 'Temporal.PlainTime':
     case 'Temporal.PlainDateTime':
@@ -302,9 +302,8 @@ function regexpEqual(leftHandOperand, rightHandOperand) {
  * @return {Boolean} result
  */
 
-function entriesEqual(leftHandOperand, rightHandOperand, options) {
+function entriesEqual(leftHandOperand, rightHandOperand, options, isMap) {
   try {
-    // IE11 doesn't support Set#entries or Set#@@iterator, so we need manually populate using Set#forEach
     if (leftHandOperand.size !== rightHandOperand.size) {
       return false;
     }
@@ -315,14 +314,30 @@ function entriesEqual(leftHandOperand, rightHandOperand, options) {
     // things that aren't actual Maps or Sets will throw here
     return false;
   }
+  // Primitive members/keys can be looked up directly by `has(key)`
+  const hasComparator = Boolean(options && options.comparator);
   const leftHandItems = [];
   const rightHandItems = [];
-  leftHandOperand.forEach(function gatherEntries(key, value) {
-    leftHandItems.push([ key, value ]);
-  });
-  rightHandOperand.forEach(function gatherEntries(key, value) {
-    rightHandItems.push([ key, value ]);
-  });
+  for (const entry of leftHandOperand.entries()) {
+    const key = entry[0];
+    if (!hasComparator && isPrimitive(key)) {
+      if (!rightHandOperand.has(key)) {
+        return false;
+      }
+      if (isMap && !deepEqual(entry[1], rightHandOperand.get(key), options)) {
+        return false;
+      }
+    } else {
+      leftHandItems.push(isMap ? entry : key);
+    }
+  }
+  for (const entry of rightHandOperand.entries()) {
+    const key = entry[0];
+    if (hasComparator || !isPrimitive(key)) {
+      rightHandItems.push(isMap ? entry : key);
+    }
+  }
+  // Only object members/keys are left; they need pairing structurally.
   return iterableEqual(leftHandItems, rightHandItems, options, true);
 }
 
@@ -344,18 +359,16 @@ function iterableEqual(leftHandOperand, rightHandOperand, options, unordered) {
     return true;
   }
   if (unordered) {
-    // Sets and Maps have no meaningful order, so entries cannot be compared
-    // position by position. Pair each left entry with an as-yet unclaimed
-    // right one, removing it from the pool by swapping in the last remaining
-    // entry. Deep equality is an equivalence relation, so claiming the first
-    // match is safe.
-    const remaining = rightHandOperand.slice();
+    const claimed = new Array(length).fill(false);
+    let firstUnclaimed = 0;
     outer:
     for (let leftIndex = 0; leftIndex < length; leftIndex++) {
-      for (let rightIndex = 0; rightIndex < remaining.length; rightIndex++) {
-        if (deepEqual(leftHandOperand[leftIndex], remaining[rightIndex], options)) {
-          remaining[rightIndex] = remaining[remaining.length - 1];
-          remaining.length--;
+      for (let rightIndex = firstUnclaimed; rightIndex < length; rightIndex++) {
+        if (!claimed[rightIndex] && deepEqual(leftHandOperand[leftIndex], rightHandOperand[rightIndex], options)) {
+          claimed[rightIndex] = true;
+          while (claimed[firstUnclaimed]) {
+            firstUnclaimed++;
+          }
           continue outer;
         }
       }
