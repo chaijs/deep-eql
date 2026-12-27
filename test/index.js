@@ -487,6 +487,20 @@ describe('Generic', function () {
       assert(eql(objectA, objectB) === true, 'eql(obj, obj)');
     });
 
+    it('distinguishes symbol keys with the same description when a value is undefined', function () {
+      const objectA = { [Symbol('id')]: undefined };
+      const objectB = { [Symbol('id')]: 42 };
+      assert(eql(objectA, objectB) === false, 'eql(objectA, objectB) === false');
+      assert(eql(objectB, objectA) === false, 'eql(objectB, objectA) === false');
+    });
+
+    it('distinguishes a symbol key from its string representation', function () {
+      const key = Symbol('id');
+      const objectA = { [key]: undefined };
+      const objectB = { 'Symbol(id)': undefined };
+      assert(eql(objectA, objectB) === false, 'eql(objectA, objectB) === false');
+    });
+
     it('ignores non-enumerable symbols', function () {
       const symb = Symbol('a');
       const symb2 = Symbol('b');
