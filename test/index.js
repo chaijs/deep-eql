@@ -654,6 +654,75 @@ describe('Comparator', function () {
     return null;
   }
 
+  it('uses the comparator for boxed numeric values', function () {
+    const comparator = (left, right) => {
+      if (typeof left === 'number' && typeof right === 'number') {
+        return Math.abs(left - right) <= 1;
+      }
+      return null;
+    };
+    assert(eql(new Number(1), new Number(2), { comparator }), 'boxed numbers honor numeric tolerance');
+    assert(eql(new Number(1), new Number(3), { comparator }) === false, 'values outside tolerance differ');
+  });
+
+  it('uses the comparator for date values', function () {
+    const comparator = (left, right) => {
+      if (typeof left === 'number' && typeof right === 'number') {
+        return Math.abs(left - right) <= 1;
+      }
+      return null;
+    };
+    assert(eql(new Date(1000), new Date(1001), { comparator }), 'dates honor numeric tolerance');
+    assert(eql(new Date(1000), new Date(1002), { comparator }) === false, 'dates outside tolerance differ');
+  });
+
+  it('uses the comparator for boxed strings nested in objects', function () {
+    const comparator = (left, right) => {
+      if (typeof left === 'string' && typeof right === 'string') {
+        return left.toLowerCase() === right.toLowerCase();
+      }
+      return null;
+    };
+    assert(eql({ name: new String('HELLO') }, { name: new String('hello') }, { comparator }),
+      'boxed strings honor case-insensitive comparison');
+  });
+
+  it('allows the comparator to reject equal boxed primitive values', function () {
+    const comparator = (left, right) => {
+      if (typeof left !== 'object' && typeof right !== 'object') {
+        return false;
+      }
+      return null;
+    };
+    for (const value of [true, 1, 'x']) {
+      assert(eql(Object(value), Object(value), { comparator }) === false, 'primitive comparator can reject equality');
+    }
+  });
+
+  it('uses the comparator while unboxing with memoization disabled', function () {
+    const comparator = (left, right) => {
+      if (typeof left === 'number' && typeof right === 'number') {
+        return true;
+      }
+      return null;
+    };
+    assert(eql(new Number(1), new Number(2), { comparator, memoize: false }),
+      'disabling memoization does not disable the comparator');
+  });
+
+  describeIf(typeof BigInt === 'function')('boxed BigInt comparator', function () {
+    it('uses the comparator for unboxed bigint values', function () {
+      const comparator = (left, right) => {
+        if (typeof left === 'bigint' && typeof right === 'bigint') {
+          return true;
+        }
+        return null;
+      };
+      assert(eql(Object(BigInt(1)), Object(BigInt(2)), { comparator }),
+        'boxed bigints honor the comparator');
+    });
+  });
+
   it('returns true if Comparator says so', function () {
     const valueA = { '@@specialValue': 1, a: 1 };
     const valueB = { '@@specialValue': 1, a: 2 };
