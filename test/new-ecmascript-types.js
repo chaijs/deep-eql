@@ -305,6 +305,24 @@ describe('ES2015 Specific', function () {
 
   });
 
+  describeIf(typeof WeakRef === 'function')('WeakRef', function () {
+    it('compares references by identity even when they share a target', function () {
+      const target = {};
+      const ref = new WeakRef(target);
+      assert(eql(ref, ref));
+      assert(eql(ref, new WeakRef(target)) === false);
+      assert(eql(ref, new WeakRef({})) === false);
+    });
+  });
+
+  describeIf(typeof FinalizationRegistry === 'function')('FinalizationRegistry', function () {
+    it('compares registries by identity even when they share a callback', function () {
+      const registry = new FinalizationRegistry(emptyFunction);
+      assert(eql(registry, registry));
+      assert(eql(registry, new FinalizationRegistry(emptyFunction)) === false);
+    });
+  });
+
   describeIf(typeof WeakMap === 'function')('weakmaps', function () {
 
     it('returns true for same WeakMaps', function () {

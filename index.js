@@ -222,6 +222,8 @@ function extensiveDeepEqualByType(leftHandOperand, rightHandOperand, leftHandTyp
     case 'function':
     case 'WeakMap':
     case 'WeakSet':
+    case 'WeakRef':
+    case 'FinalizationRegistry':
       return leftHandOperand === rightHandOperand;
     case 'Error':
       return keysEqual(leftHandOperand, rightHandOperand, [ 'name', 'message', 'code' ], options);
